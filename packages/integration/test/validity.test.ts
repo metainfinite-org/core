@@ -120,12 +120,12 @@ describe("types and schemas", () => {
     const app = await kit.newApp();
     const t = await kit.emit(app, {
       user: app, type: "type",
-      payload: { name: "star rating", extends: formatAddress(kit.type("reaction")), schema: { type: "object", required: ["stars"], properties: { stars: { type: "integer", minimum: 1, maximum: 5 } } } },
+      payload: { name: "star rating", extends: formatAddress(kit.type("like")), schema: { type: "object", required: ["stars"], properties: { stars: { type: "integer", minimum: 1, maximum: 5 } } } },
     });
     expect(await kit.verdict(t)).toBe("valid");
     const info = kit.proj.types.get(formatAddress(t.address))!;
     expect(info.constraints.map((c) => c.kind)).toEqual(["unique"]);
-    expect(kit.proj.typeLineageKeys(t.address)).toEqual([formatAddress(t.address), formatAddress(kit.type("reaction"))]);
+    expect(kit.proj.typeLineageKeys(t.address)).toEqual([formatAddress(t.address), formatAddress(kit.type("like")), formatAddress(kit.type("reaction"))]);
   });
 
   it("rejects type definitions with unsupported schema keywords or bad extends", async () => {
@@ -172,6 +172,17 @@ describe("edits and deletes (04 §3, §5)", () => {
     expect(kit.proj.status(post.address)!.deleted).toBe(true);
     // The deleted event is untouched in the log.
     expect(await kit.store.getEvent(post.address)).toEqual(post);
+  });
+
+  it("ignores deletes of types: the type stays usable and visible", async () => {
+    const { kit, app, alice, g } = await withPost();
+    const t = await kit.emit(app, { user: alice, type: "type", auth: g.address, payload: { name: "note", schema: { type: "object" } } });
+    expect(await kit.verdict(t)).toBe("valid");
+    const del = await kit.emit(app, { user: alice, type: "delete", ref: t.address, auth: g.address, payload: {} });
+    expect(await kit.verdict(del)).toBe("valid");
+    expect(kit.proj.status(t.address)!.deleted).toBe(false);
+    const n = await kit.emit(app, { user: alice, type: t.address, auth: g.address, payload: {} });
+    expect(await kit.verdict(n)).toBe("valid");
   });
 
   it("can't change an event's type by editing it", async () => {

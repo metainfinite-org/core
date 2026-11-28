@@ -270,7 +270,10 @@ export class Projector {
         if (g && g.revokedBlock === null) g.revokedBlock = row.position.block;
       } else if (this.ctx.isA(e.typeRef, P.delete)) {
         const target = this.events.get(addressKey(e.ref!))!;
-        if (!this.deleted.has(target.lineageRoot)) {
+        // Deletes of types are ignored (09 decision 210): events may already use the type,
+        // and a type falls out of use socially, by apps no longer choosing it.
+        const isType = this.ctx.isA(target.event.typeRef, P.meta);
+        if (!isType && !this.deleted.has(target.lineageRoot)) {
           this.deleted.set(target.lineageRoot, key);
           this.releaseUnique(target.lineageRoot);
           this.recomputeContribution(target.lineageRoot);

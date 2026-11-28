@@ -1,21 +1,19 @@
 
 
+regarding the validity of events - it makes sense to be a part of the protocol. But does it really? I mean in the future projections can define what are valid events for them through some rules defined through types and evolved through events? And the validity of events (and how they're interpreted) for a projection should be possible to be collectively defined & evolved.
+
+
+
+
+btw is there a check that supersede events are of the same type? And also will it be possible to add an "any" type which can hold any object type and which can be swapped at will (including the type) with supersede events? Maybe this should be delayed, but it would be cool
 
 
 
 
 
+write the most complex parts with pen & paper & diagrams - or write it out explicitly in markdown and ask the AI if it's correct
+TODO think again about type edits & versions
 
-
-
-
-
-
-
-
-
-
-I will restart vscode soon - 
 
 
 
@@ -24,7 +22,7 @@ Setup github CI
 
 
 
-
+event/graph inspector as a connected graph - maybe d3 library? or some other lib for graph visualization?
 
 
 

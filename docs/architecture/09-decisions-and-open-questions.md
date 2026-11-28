@@ -215,7 +215,10 @@ D = decided/agreed · P = proposed, not confirmed · O = open · L = deferred to
 | 207 | Types | `additionalProperties: false` closes only the type it is written on; subtypes may add fields. "No subtypes at all" would be an explicit constraint | P | 05 §3 |
 | 208 | Types | Adapter events map one type onto another; they enter shared state only through projection definitions that adopt them (socially), with their own tables, and otherwise apply at query time | P | 05 §3 |
 | 209 | Repo | The conversation (claude.ai chat, then Claude Code) is kept in `docs/conversation/log.md` by a Stop hook, append-only by convention, with emails, secrets, home paths and private terms (`.claude/conversation-redact.txt`, git-ignored) redacted automatically | D | — |
-## 2. Withdrawn or superseded (don't re-propose without a new reason)
+| 210 | Delete | Deletes of types are ignored; types fall out of use socially, and pickers hide types by config. A delete of a grant has no effect on auth: revocation stays a separate type | D | 04 §5 |
+| 211 | Types | Constraints go as low in the hierarchy as possible: `reaction` is a bare name tag, `like` and `vote` declare `unique`. Tighten-only holds by accumulation (every constraint of the chain applies); to loosen, branch from a higher type | D | 05 §2 |
+| 212 | Types | An instance is validated with exactly the type version it names; a type's version lineage only groups (queries, counters, "newer version available"); moving to a new version is an explicit app choice | D | 05 §3 |
+| 213 | Projections | Two layers: protocol validity (one per network: envelope, types and schemas, auth, same-author edits) and projections (many, in-system definitions users choose between: deletes, constraints, adapters, metrics). Demo: one projection behind a seam. Delete and manifest move out of the protocol | P | 04 §10 |## 2. Withdrawn or superseded (don't re-propose without a new reason)
 
 | Idea | Replaced by |
 |---|---|
@@ -288,9 +291,11 @@ Phase-0 blockers first.
 27. **Post-quantum algorithm set** for launch — choose with a cryptographer; follow Ethereum's direction (`02` §9).
 28. **Collection contribution policy** — who may add to a collection (`10` §8).
 29. ~~**Revocation vs auto-approved lazy grants.**~~ Settled in decision 197: in the demos, using the app again simply re-grants automatically.
-30. **Repeatable reactions** (claps): move `unique` from `reaction` down to the leaf types, or named, overridable constraints (`05` §3)? Lean: move it down.
+30. ~~**Repeatable reactions**~~ — resolved: constraints go on the leaf types (decision 211).
 31. **Merges** of version branches: several parents in the envelope, or a `merge` type (`04` §3)?
 32. **Patch formats** to recognize first, and whether a materialized-content hash becomes an optional envelope field (`04` §3).
+33. **Attachment intent:** how an event says it is about one version (review mode) rather than the whole lineage (`04` §3).
+34. **How users pick a projection** per app, and how projection definitions are expressed and governed (`04` §10).
 
 ## 4. Parking lot (explicitly not now)
 

@@ -3279,3 +3279,237 @@ A type event never changes. "Editing" a type means its author publishes v2, whic
 6. **Next build step:** start the hand-written reddit-style app, and reset the dev database?
 
 Your notes also have drafts I haven't touched (git parallels, a currency, proxy batchers, GitHub CI). I'll answer them when you send them.
+
+---
+
+### User · 2026-11-27 20:04 · session e1d2cf32
+
+<!-- msg:29e339bb-ff92-453a-ae70-6b27848a9dc1 -->
+ping - keeping the cache warm
+
+---
+
+### Claude · 2026-11-27 20:04 · session e1d2cf32
+
+<!-- msg:743b2f9f-d71b-45d1-b5e7-ba3fe3e35e65 -->
+Still here. Nothing has changed since my last message, and the six open questions at the end of it are waiting on you.
+
+---
+
+### User · 2026-11-27 20:50 · session e1d2cf32
+
+<!-- msg:32509b15-61ea-4c69-a88f-df254003cbac -->
+ping - keeping the cache warm
+
+---
+
+### Claude · 2026-11-27 20:50 · session e1d2cf32
+
+<!-- msg:2b5878e2-60c6-47c6-b436-f1791e6d366c -->
+Still here. Nothing has changed; the six open questions in my earlier reply are still waiting on you.
+
+---
+
+### User · 2026-11-27 21:29 · session e1d2cf32
+
+<!-- msg:176d9d7a-4beb-4a35-b745-5da1692acb0c -->
+regarding Grants and protocol types
+when you say "A future grant type would be recognized by a future rule version" - where does that rule version live or is expressed? what is it?
+regarding the protocol types - was delete just a flag - just like supersedes? and why would the manifest need to be a protocol type?
+
+when you say "Where the protocol ends: whatever the projection hash depends on is protocol. Whatever only changes how an app displays or interprets data is application." - actually in the future there will be many competing projections of the same log - validity of events should still be part of the protocol so I agree with you about grants, but the system should be able to compute 2 or more different projections of the same log and those projections should eventually also be configurable within the system, and people should be able to democratically vote and program their projections, and if they don't like one projection they should be able to opt into another. So a user should be able to use the same app through different projections. I guess we haven't talked about that yet, and I'm not exactly sure how that will happen and how the user will switch between them, but this is very much a necessary feature of the final system. MAYBE for the demo there will be just 1 projection if it's too hard to figure how people will define and switch between different projections - wdyt? But I agree about grants being part of the protocol.
+again that same question: "where does that rule version live or is expressed? what is it?"
+
+regarding my suggestion for the rules to recognize grants by exact type - maybe if eventually there are 3-4...+ grant types - what would that mean - that rule versions (whatever/wherever that is) should have a list of acceptable grant types and they should check against them explicitly? and each time a new grant type is created by subtyping these rules will have to be updated where? and by who?
+
+can you remind me what the f#$@ was a kernel again? ;d
+should we try to make the rules as defintions/events from the start and can they be declarative instead of executable (because executable seems more complicated)? and then the versioning would be like... when the rule definition is updated with a supersede event, that event is tied to a block in the log and that rule now accepts perhaps more (or less - why not?!) grant types, and so a rule type for what grant types are accepted can be just an array that reference all valid grant types? Or is there logic that's necessary too? Maybe once a rule
+
+But who uses these rules - the projection? But I already said there can be many projections defined within the system and users will pick and switch/toggle between them, and the databases underneath need to be able to support many projections in parallel, some for the whole system, some for tiny parts of the state - depending on how the projection is defined - what the scope of it is, and when one projection differs from another - by how much does it differ? For example a different projection that alters how the reputation of people is calculated can then affect all other types of rankings and data sorts if everything depends on the reputation of the creator of events!
+
+so what do you think about rules & projections and how to define them within the system? and is declarative rules for which grants are valid from now on for a given projection enough?
+
+and what if the rules which grant types are accepted are also social rules like when to honor a delete request? and can we express these social rules within the system for different projections? so one projection can mandate that prediction events from accounts that are marked somehow as being a politician cannot be deleted and delete requests will be ignored? isn't this the way - expressing the social rules within the system to define a projection?
+
+regarding deleting types - I think maybe we should simply ignore delete events for types - otherwise if a type is deprecated wouldn't it be nice to point to a new one to fill the role? but that's a complication - we should leave it up to the social consensus in the system to determine which types should be used for new events by the apps - simple as that - whatever the apps currently use - that's what we currently use. the only special casing for delete events for types should be to ignore the delete request. To hide an obsolete type from pickers is to simply change a filter in the configuration of the picker to exclude that event. Also don't assume that the creator of types will be around years later to create a delete event to obsolete it - obsoletion of events will be determined socially simply by what is being used from now on.
+
+and remind me - what would happen if a delete event comes for a grant? do we revoke grants with a special revoke event, or with a delete event? can we use the delete event or should we use a separate revoke event? What if in the future we need a partial revoke - perhaps like constraining the permissions of a grant without issuing a new grant with a new id - is this desirable? maybe yes? maybe no? I honestly don't know.
+
+regarding subtypes only tightening constraints - how could that be enforced or checked? would that mean that there needs to be a language for expressing the constraints and that language being checkable - or simply relying on social rules again? wdyt?
+should the "subtypes may only tighten constraints" rule stay? actually I guess so, and checking the constraints is simply a matter of applying all constraints of all types in the type chain, and if you want something looser you should simply branch from wherever appropriate to make a new type with the constraints that you want.
+so the base `reaction` type is simply like a name tag that inherits from the meta type without adding anything new, and subtypes for reaction start adding constraints.
+
+edits and patches:
+do JSON Merge Patch and JSON Patch also work for DAG-CBOR?
+and so we're adding a patch-format type address to the envelope - what would that consist of? it's not a bit flag I guess but maybe a number?
+But so envelopes that aren't diffs will have this unused number - can't the number be optional only if the diff flag is set? Can this be accomodated in the envelope?
+and are there other patch formats besides these 2 RFCs for json which could be relevant?
+merges - merge type you say - what could that look like? it would simply point to 2 other events that it is merging? or maybe multiple? can there be conflicts that need to be resolved? I have no idea what merge events look like in git.
+
+regarding Replies to e2 and canonical addresses
+I like the Exact vs Lineage types of queries, but why does lineage say any version? shouldn't it be the latest version that is returned? so if there's a chain e1->e2->e3, e1 is the canonical/root of the chain, and with a lineage query with no matter which of the 3 ids I give it I should always get e3 as a result? Or am I misunderstanding something? Or is that actually exactly what you're saying?
+
+And here's another question: if I make a reaction to e2, is that a reaction to lineage, or to the exact event? should there be 2 possibilities? What if I want to react to a specific edit event, and not to the lineage of the event as a whole? So exact vs lineage is not just about queries, but also about when making events? How would this work? holy moly - so complex! There are 2 use cases - review mode (able to review/reply/react to specific change) vs object mode which is to comment on the whole object - so it's not just about querying! How do we distinguish these 2 types of attachment? another flag of the intent of a1 which is the attached event to e2 in the e1->e2->e3 chain? And maybe there should be default intents (like whole object), but some app tailored for code-review-like functionality can also target specific edits?
+
+soon we will talk also about user preferences/settings, which are events stored in the IDM and can be about other apps, and perhaps that's how users will choose preferred projections, and these settings events can also be public/private.
+
+regarding Editing types and additionalProperties
+you said this: "A type event never changes. "Editing" a type means its author publishes v2, which supersedes v1:" - you say v2 supersedes v1, but you don't mean using the supersedes flag which is for edits, right? Or is that exactly what you meant?
+
+And if v1 is superseded by v2 and later someone makes a new event with type v1 - is that an exact or lineage usage of the v1 type? exact would mean v1, lineage would mean v2 if the mechanism for v2 is through the supersedes flag (which is an edit). Maybe there shouldn't be such a thing as a lineage for types - another special case for types in the system? wdyt? I just saw that you've said "New events can choose either version." so that is the semantics of exact - not lineage.
+Maybe the only special case for type events is that when an event points to a type event v1 it should always be interpreted with it based on the time it was created at? That's what you're saying.
+
+if type pickers can show "newer version available" - I guess moving to the new type should be an explicit choice by the end user or app config?
+
+when you say "mistakes get fixed without splitting the data into unrelated types." - but an edit to a type... is kinda a new type, no? or was it not about adding new fields but only about adding 
+I'm starting to ask the same questions - maybe I need some graphics in the docs - some UML diagrams or some markdown visualization of some sort to think about the layout of memory, formats, fields, etc...
+You're talking to a feeble meatling ape that can't hold too many things into its memory - this thing about edits to types is complex AF - please try again with more graphs with some arrows between the events for a dumb ape - have some mercy for your limited biological bootloader
+
+1. "Patch payloads: design now and reserve the envelope field (it's part of the thin waist), or implement fully now?" - can you elaborate what you meant?
+2. additionalProperties (b): go? - I guess so, but I'm not sure I've understood everything
+actually respond to what I've said so far and decide which of the 1 to 6 questions I've already answered, and if I haven't answered something - ask me again.
+
+---
+
+### Claude · 2026-11-27 21:29 · session e1d2cf32
+
+<!-- msg:994fb5b7-fa2e-4946-a00b-28fc0834eb61 -->
+You've decided that deletes of types are ignored, so I'll implement that now, a small projector change, and then answer everything else.
+
+<!-- msg:f5dd9fea-7577-4ea5-b71e-a5f038be3d0b -->
+Now the projector change and its test:
+
+<!-- msg:fdbe6b96-fe26-449c-be3c-da8afd9cc491 -->
+Tests pass: 89, with 1 skipped. Your note on `reaction` also settles open question 30: `reaction` becomes a plain name tag, and `like` and `vote` carry the constraint. Checking the genesis file:
+
+<!-- msg:b10c8693-8c2a-4187-b611-48428bc13914 -->
+Genesis and tests are updated. Next, recording your decisions in the docs (04 §5, 05 §2–3, 09), with a diagram for type versions:
+
+<!-- msg:972a5565-22c4-4c1c-835b-8aaab367d425 -->
+I implemented the two things you decided and recorded the rest in the docs. All 89 tests pass (1 skipped) and typecheck is clean.
+
+- **Deletes of types are now ignored.** The delete event is still valid, but it has no effect, and the type stays usable. A new test covers it.
+- **`reaction` is now a bare name tag.** `like` and `vote` each carry the "once per user per post" rule. Tighten-only stays.
+- **Docs:** 04 has a new "validity vs projections" section. 05 §3 has a diagram for type versions. 09 has decisions 210–213 and open questions 33–34.
+
+The `reaction` change is another genesis change, so the dev database reset still applies.
+
+## Kernel, rule versions, and who updates them
+
+**The kernel** is the hand-written core code: it reads the log, checks validity, runs the projector, validates primitives and renders. A **native app** is different: a hand-written app UI that the shell draws, named by the manifest's `native` field. Both are code, but the kernel sits under everything and native apps sit on top.
+
+**A rule version** today is TypeScript code in `packages/rules`. The projector holds a list of `{fromBlock, validate}` entries and picks the one in force for each block. In the final system, changing it is the social hard fork you described in the claude.ai chat: a new rule set is published with an activation block, and nodes upgrade.
+
+**With 3–4 grant types**, the rule set has a table that maps each grant type it recognizes to the code that interprets it (basic, expiring, scoped…).
+- A new grant *meaning* needs new code. A list of type addresses can't make `expires` do anything.
+- So creating `expiring_grant` does nothing until a rule version adds it to the table.
+- Who decides: the governance process from 03 §9 (the creator first, a governance identity later). Whoever creates a subtype doesn't decide.
+
+## Protocol vs projections
+
+You're right, and it splits the system in two:
+
+```
+ log ──► protocol validity ──► valid events ─┬─► projection A (default)
+         one per network                     ├─► projection B (keeps politicians' predictions)
+         grants, revokes, schemas,           └─► projection C (reputation v3 → re-ranks all)
+         same-author edits
+```
+
+- **Validity:** one answer for everyone, or nobody agrees on who said what. Grants belong here.
+- **Projections:** many, defined in-system and chosen by users, even for the same app. Your politician rule ("ignore deletes of predictions by accounts marked as politicians") is exactly a projection rule, and so is honoring deletes in general.
+  - **Expressing them:** they can start declarative: which deletes to honor, which adapters to adopt, which metrics to use. Expressions come later.
+  - **Cost:** projections share the validity layer and add their own tables. One that changes something foundational, like reputation, cascades into everything, so it would be computed per epoch and snapshotted (04 §10).
+  - **Demo:** one projection, with its interpretive parts behind a seam so a second can be added.
+
+**This shrinks the protocol.**
+- **`delete` was never a flag:** it's a type (`supersedes` is the only flag). Under this split, honoring deletes is interpretation, so it leaves the protocol.
+- **`manifest` was protocol only by accident.** The projector keeps an app-config table, but no event's validity depends on manifests, so it leaves too.
+- **What remains:** the meta-type, grant, revoke, and the rule that only an event's author may edit it.
+
+**Validity rules stay code with a block-number switch.** Declarative parameters, such as the table of recognized grant types, could later live in an event published by governance.
+
+## Deleting a grant, and partial revokes
+
+**Revoke stays separate from delete.** Whether a revocation counts is a validity question, and every node must answer it the same way. Honoring a delete is up to each projection, so a projection could ignore your revocation if revoking were a delete. Today a delete of a grant has no effect on auth.
+
+**Partial revoke:** the natural form is the user *editing* their grant to narrower terms. The grant keeps its address, and each event is checked against the grant version in force at its position. That's plausible, but I've recorded it as open, since it isn't needed until scoped grants exist.
+
+## Type versions
+
+Yes: v2 uses the **same supersede flag** as an edit. But for validation, types are always **exact**:
+
+```
+ T1 ◄─ref─ T2 ◄─ref─ T3        (versions: same author, supersede flag)
+
+ p1 ─type_ref─► T1             read with T1 forever
+ p2 ─type_ref─► T2
+ p3 ─type_ref─► T1             an app still choosing T1 in 2027: fine, it's a T1 event
+
+ reaction ◄─extends─ vote(T1) ◄─extends─ star_vote   (someone else's: a new type)
+```
+
+- **Each version works like its own type** when events are checked, so "an edit to a type is kinda a new type" is right.
+- **The lineage T1→T3 only groups:**
+  - "events of type vote" and the counters cover all three versions;
+  - a type picker can show "newer version available".
+- **Moving to T2** is an explicit choice by the app's config, never automatic.
+
+## Replies to e2: lineage vs exact
+
+These are two different operations:
+
+```
+ e1 ◄─ref─ e2 ◄─ref─ e3        (head = e3)
+      ▲          ▲
+      r1         r2            (r1 replies to e1, r2 replies to e2)
+
+ resolve(e1 | e2 | e3)  → e3        "show me the object": always the head
+ replies, lineage(e2)   → r1, r2    replies to any version of the object
+ replies, exact(e2)     → r2        replies to that one version
+```
+
+So yes, resolving any version gives you e3. "Any version" was about *which replies* a query collects.
+
+**Writing has the same split, as you spotted:** "about the object" vs "about this change" (review mode).
+- I'd make object mode the default.
+- Review-style apps would use a **distinct type** (e.g. `review comment`) whose meaning is "about this exact version". The meaning then lives in the type, with no envelope change.
+
+That's open question 33. User preferences that pick a projection per app are open question 34.
+
+## Patches and merges
+
+**DAG-CBOR:** both RFCs operate on the data model (maps, arrays, values), not on text, so they carry over to DAG-CBOR's maps and arrays. Values JSON lacks (bytes, links) are simply replaced whole. I don't know of a standard CBOR-specific patch format.
+
+**In the envelope:** an optional field that's present only when the payload is a patch, so non-patch events carry nothing extra.
+- **In JSON:** the field is just absent.
+- **In a binary encoding:** a "patch" bit in a flags byte, followed by the format id only when the bit is set.
+
+**Other relevant formats:**
+- text diffs for long string fields (diff-match-patch style);
+- CRDT operations (Automerge, Yjs) for real-time co-editing.
+
+**Merges in git:** a merge commit is a normal commit with two or more parents, holding the **full resulting content**. Conflicts are resolved by a person *before* committing, and the commit records only the result. So a merge event would be an ordinary edit (full payload, or a patch against the first parent) plus a list of the other parents. Conflicts never reach the log.
+
+## Your six questions
+
+| # | Status |
+|---|---|
+| 2 `additionalProperties` (b) | You said "I guess so"; I'll implement it with the next code change unless you object. Hopefully the diagram above makes it clearer. |
+| 3 exact-type grants | Your proposal; settled above. A small code change, done with #2. |
+| 4 reactions | Done. |
+| 5 type deletes | Done. |
+| 1 patches | **Still open, explained below.** |
+| 6 next step | **Still open.** |
+
+**On 1:** the envelope is part of the thin waist, and changing it gets hard once there's data to import. But the envelope has a **version field**, so a patch field can arrive later as envelope v2 without breaking v1 events. Nothing in the first demo needs patches.
+
+So the choice is:
+- **(a)** keep the design in the docs (done) and implement it later as envelope v2;
+- **(b)** implement it now.
+
+I recommend (a).
+
+**Questions for you:**
+1. Patches: (a) design only, implement later, or (b) now?
+2. Next: start the hand-written reddit-style app, and reset the dev database (it holds the old genesis)? Shall I reset it, or will you?

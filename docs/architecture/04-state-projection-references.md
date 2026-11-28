@@ -47,7 +47,7 @@ Demo: one event per batch per tx, so the inner loop has one iteration.
   - **Partial storage is a goal.** Apps, IDMs and indexers should be able to keep and materialize only part of the log. A patch is useful to them only if they have its base, so the base is always reachable: the exact-version endpoint returns any version's raw event (the patch as written) and, on request, its materialized content.
   - **Hashing:** merkle proofs cover the event as written (the patch). A hash of the materialized content inside the event is optional: it would let a node with a cached base check its result without replaying, but it adds bytes to every patch. Lean: leave it out, and add it later as an optional field if materializers need it.
 - **[O] Merges** (one version with two parents, e.g. combining two branches) would need either more than one parent pointer in the envelope or a `merge` type whose payload names the second parent and how to combine. Shared editing through proposals (§4) already covers the main use case without it.
-- **References to a lineage vs to one version.** A reply to e2 references e2 exactly and records which version its author saw. Readers decide whether that counts as a reply to the whole lineage, so both kinds of query exist: **exact** (only events whose `ref` is that address) and **lineage** (events referencing any version of it, which feeds, reply trees and counts use). In the demo the lineage is named by its **root** (e1), the address items and URLs use. The mutable "latest" name is the `0/0/user/seq` stable address (`01` §3, `06` §5), assigned by the IDM **[Later]**.
+- **References to a lineage vs to one version.** A reply to e2 references e2 exactly and records which version its author saw. Readers decide whether that counts as a reply to the whole lineage, so both kinds of query exist: **exact** (only events whose `ref` is that address) and **lineage** (events referencing any version of it, which feeds, reply trees and counts use). In the demo the lineage is named by its **root** (e1), the address items and URLs use. **[O] Attaching to a lineage vs to one version.** The same question arises when writing: a comment on e2 may mean "about the object" (the default) or "about this particular change" (review mode, as in code review). Options: a flag or field in the reacting event stating its intent, or distinct types (a `review comment` that targets a version). Queries would follow the intent. The mutable "latest" name is the `0/0/user/seq` stable address (`01` §3, `06` §5), assigned by the IDM **[Later]**.
 
 ## 4. Shared editing via pull requests
 
@@ -65,7 +65,9 @@ Demo: one event per batch per tx, so the inner loop has one iteration.
 - A delete is a **delete event referencing the target**. The target is unchanged and keeps its slot in the sequence, so nothing that references it dangles.
 - **What a delete means is decided by interpreters, not by low-level type rules.** Deletability becomes an **emergent social rule**: a feed hides deleted posts; a prediction tracker may keep showing a politician's deleted prediction, marked as deleted. Rules about this can themselves be expressed as events/config and evolve.
 - **[P]** A **deletion hint** can be published as a type annotation (`05` §2): guidance for apps, never enforcement.
-- Technical minimum: the meta-type, primitives and grants can't be meaningfully deleted, because interpretation depends on them. "Deleting" a type with live instances only hides it from type pickers; its instances remain interpretable.
+- Technical minimum: the meta-type, primitives and grants can't be meaningfully deleted, because interpretation depends on them.
+- **Deletes of types are ignored (decided).** Events may already use a type the moment it exists, and its author may not be around years later. A type becomes obsolete socially, when apps stop choosing it for new events; hiding it from a picker is a filter in that picker's config, not a delete. The delete event is still a valid event in the log; it just has no effect.
+- **A delete of a grant does nothing for auth.** Revocation is its own type (`03` §4), because whether a revocation counts is a validity question that every node must answer alike, while honoring a delete is interpretation, which projections may differ on (§10). **[O]** Narrowing a grant in place (a "partial revoke") could be an edit of the grant by its author, with the version in force at each event's position deciding; not needed until scoped grants exist.
 - A delete event is always accepted into the log.
 - **Erasure mechanism:** hosts drop the payload and keep its hash. Proofs and signatures still verify because leaves commit to `hash(payload)` (`02` §7). **[O]** The legal and moderation *position* (who must erase what, on whose request) still needs an answer before public launch.
 
@@ -123,6 +125,30 @@ Don't let the demo rely on (1) in a way the real system can't honor: the log its
 ## 10. Derived values defined in-system **[P]**
 
 Aggregates, reputation, vote outcomes and strike counts are **state**: pure functions of the log and of the rules that evolve inside it. Their *definitions* should live in-system too, so the community can change how they are computed. This section covers how a definition written as an event becomes a computation in the database.
+
+### Validity vs interpretation: one protocol, many projections [P]
+
+Two layers, kept apart:
+
+```
+ log (blocks, txs, events)
+   │
+   ▼
+ protocol validity ── one per network, rule sets versioned by block, code in the kernel
+   │                  envelope, addresses, type_ref + schema, auth (grants, revokes,
+   │                  signatures), same-author edits, ownership
+   ▼
+ valid events ─────┬──► projection A (default): honors author deletes, type constraints,
+                   │                            built-in counts …
+                   ├──► projection B: never honors deletes of predictions by politicians
+                   └──► projection C: reputation v3, which re-ranks everything
+```
+
+- **Validity is protocol.** Whether an event is authentic must have one answer on every node, or there is no shared record of who said what. Grants and revokes are therefore protocol.
+- **Interpretation is projections, and there will be many [Later].** Honoring deletes, applying constraints, adopting type adapters, computing reputation and rankings: these are social rules, expressed in-system as **projection definitions** (events, like the derived-value definitions below), chosen democratically, and a user can switch between them, even for the same app (through user preference events, e.g. kept by their IDM). A projection definition can be declarative at first (which deletes it honors, which adapters it adopts, which metrics it uses) and gain expressions later.
+- **Cost:** projections share the validity layer and raw indexes, and each adds its own derived tables keyed by the definition (`derived(def, …)` below). A projection can cover the whole system or a small part of it. A change near the root (reputation) cascades into everything that depends on it, so such projections are computed per epoch and snapshotted.
+- **Demo: one projection**, hard-coded, but its interpretive parts (delete honoring, constraints, aggregates) sit behind one projection-definition seam so that a second one can be added later.
+- **Consequence for the protocol types:** `delete` and `manifest` are interpretation, not validity. Only the meta-type, grant and revoke (and the supersede flag's same-author rule) need to stay in the protocol.
 
 ### Definitions are events; the kernel executes them
 

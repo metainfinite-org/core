@@ -34,7 +34,8 @@ Types, views, actions, manifests, grants, comments, likes — all are events, al
   - **`author_is`**: who may emit it, e.g. an "accepted answer" only by the question's author.
   - **Scope:** by default a constraint applies to the event's exact type, so a like and a vote on the same post coexist. `"scope": "family"` extends it to all descendants, e.g. "one emoji reaction per post, whichever emoji".
   - **Inheritance:** constraints are inherited through `extends`, and a subtype may only **tighten** them, never loosen them, because every derived instance must remain a valid base instance.
-  - **[O] Repeatable reactions** (a Medium-style clap, up to 50 per user per post) can't be a subtype of a type that carries "once", since that would loosen it. Options: (a) keep `unique` off `reaction` and put it on the leaf types (`like`, `vote`) or on an intermediate `single_reaction`, so a repeatable kind extends plain `reaction`; (b) named constraints that a base may mark overridable, which a subtype replaces by id (e.g. `{ "id": "once", "kind": "max_per", "max": 50 }`). Lean: (a), because tighten-only means a constraint placed high in the hierarchy can never be taken back, so the flexible default is to put constraints as low as possible. A `max_per` kind (at most N per author and target) would serve claps either way. Not needed for the first demo.
+  - **Tighten-only needs no checker.** An instance must satisfy the constraints of every type in its chain, so a subtype can only ever add to them. To get something looser, branch from a higher type that lacks the constraint.
+  - **Constraints go as low in the hierarchy as possible (decided).** `reaction` is a bare name tag with no constraints; `like` and `vote` each declare `unique`. A repeatable reaction (a Medium-style clap, up to 50 per user per post) then simply extends `reaction`, with a future `max_per` kind (at most N per author and target). Not needed for the first demo.
 - **`extensions`:** a namespaced map for anything else that should travel inside the type event, e.g. `{"genesis": {"message": "…"}}` or `{"org.example.units": {"length": "m"}}`. Interpreters preserve unknown namespaces and ignore them. It is the escape valve that avoids superseding the meta-type for every new idea.
 - **Hints: in the type, but not in the meta-type (decided).** The middle path between "fields in the meta-type" and "separate events only":
   - **The type author's suggestions travel with the type**, under a well-known `hints` namespace in `extensions`: `display_template`, `sort_keys`, `deletion` (advice to apps on whether deleting instances makes sense; e.g. a prediction tracker keeps "deleted" predictions visible, `04` §5), `visibility`. One fetch gets them, and they are as immutable as the type.
@@ -49,6 +50,26 @@ Types, views, actions, manifests, grants, comments, likes — all are events, al
 ## 3. Types
 
 ### Versioning by supersession
+
+A type event never changes. Its author revises it by publishing a new type event with the supersede flag set and `ref` pointing at the old version, exactly like editing a post. Arrows point the way the reference goes:
+
+```
+ versions (one author, supersede flag)          instances (type_ref is exact)
+
+  T1  ◄──ref── T2  ◄──ref── T3                  p1 ──type_ref──► T1
+  "vote"       "vote"       "vote"              p2 ──type_ref──► T2
+  value: ±1    + reason?    + weight?           p3 ──type_ref──► T1   (an app still on T1: fine)
+
+ subtypes (anyone, `extends`)
+
+  reaction ◄──extends── vote(T1)
+           ◄──extends── like
+  vote(T1) ◄──extends── star_vote      (someone else's variant: a new type, not a version)
+```
+
+- **An instance is read with exactly the version it names** (p1 with T1, forever). Types have no lineage semantics for validation: an event naming T1 after T2 exists is still a T1 event.
+- **The lineage is used only to group:** "events of type vote" in a query or a counter covers T1, T2 and T3 (counters key by the lineage root), and a type picker can show "newer version available". Moving to T2 is an explicit choice in the app's config, never automatic.
+- **Version vs new type:** a version is "the same kind of thing, revised by its author" (a fixed description, an optional field, a tightened rule); its instances still count together. A subtype is "a different kind of thing that is also a vote"; it has its own counters as well as the base's.
 
 - **A new version of a type is an edit of the type event:** the generic supersede mechanism (`04` §3), single-author like every edit. **No version integer inside types**: the version is the position in the chain.
 - **Superseding is a claim, not an obsolescence.** It says "this is my newer version"; it forces nobody. Apps keep emitting and accepting the old version if they want, and adoption is social consensus. Still needed: it links versions into one lineage (for "same family?" queries and "newer version available" in type pickers), and the same mechanism gives content edits and app config heads (manifests).
