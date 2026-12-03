@@ -2,10 +2,364 @@
 
 regarding the validity of events - it makes sense to be a part of the protocol. But does it really? I mean in the future projections can define what are valid events for them through some rules defined through types and evolved through events? And the validity of events (and how they're interpreted) for a projection should be possible to be collectively defined & evolved.
 
+and what about chaining projection rules - nesting projections, such that there can be 1 projection for a big chunk of the system state, and within it, on top of it, to have smaller projections where the interpretation for smaller parts of the state can be forked and branched? How could we accomodate that?
+
+maybe there should be a chain of projection definitions with the root projection having no parent, and the chain will not be with edit events, but with some other kind of nesting & possible branching. Also each projection definition should be editable & evolvable, and if projection 1 (p1) is underneath p2, and if p1 is changed in a way such that what is changed will also affect p2 which sits on top of p1 then p2 should also be recalculated, but if the changes in p1 don't affect p2 then only what has been affected as part of the projection should be updated - so it should be possible to determine which parts of which projections are affected when you make changes to a lower level projection, and this ideally would be determinable even before running the calculations to update all the databases & indexes - the system should be able to trace what will be affected in advance - holy moly this is complex
+
+what if even event validity on the protocol level in terms of grants is defined in a root level projection expressed within the system on top of which all other projections are based off?
+
+I definitely want nested projections for the demos! what language would be fitting to express them - some kind of declarative graph thing? but also with the option for custom logic & scripts within it? How would you propose such a thing to be implemented, and perhaps it should be done in steps?
+
+Also if too much rules are expressed in projections within the system, then for the system to function those rules need to be interpreted by the servers at runtime and applied to events and that needs to be able to be fast - so even if things are expressed in some script or webassembly it should be runnable & hopefully JIT-compilable or whatever, on the server - wdyt?
+or maybe from the start instead of full blown scripts we can have native hook names for different rules for core protocol functionality like checking event validity based on the grants supplied? So we can delay scripting in the system, and yet have a root projection that defines the validity of events in regards to grants and have that expressed within the system with native named precompile hooks?
+
+Also versioning projection definitions within the system itself solves the issue of changing rules in the "social" consensus from some block going forward, and we can even delay the point at which an updated projection should take effect with some delaying mechanism like "activate from block X or after Z blocks after the update", because infrastructure might need time to implement some precompile native hooks or add some algorithm or whatever if the upcoming changes introduce something new to the system
+
+A projection may also define which types are at all valid for them, or which identities are excluded/banned so their events can be for example completely ignored, so projections can define criteria for event inclusion/exclusion (based on type or source or time or whatever), for event interpretation, etc. - all of this should be possible one day, and general purpose scripting makes it possible, but is perhaps overkill from the start. Or maybe it isn't overkill? wdyt? Maybe projection definition event types should start with simply naming precompiles, and eventually update the projection definition type such that it allows scripting
+
+and maybe projection configurations/definitions can be named with a single event lineage, but it could be composed of references to many other event nodes which are linked together in a computational graph which can then be JIT-compiled (but for the demos - simply interpreted), and these nodes will have many possible typed inputs and can have multiple typed outputs
+
+and so in the far future I suppose the infrastructure should be able to determine by itself what kinds of tables it needs to optimize serving computational results from such graphs, it should also be able to cache intermediate results from the computational graphs such that if only part of the graph changes or only parts of the inputted data changes, it should be able to trace which nodes are affected and recompute the graph partially. Holy moly complexity!
+
+Maybe the first app shouldn't be something like reddit, but perhaps a graph inspector for all events in the system (maybe using a library like d3 for visualization - or whichever lib is best suited), and also an app for inspecting projections or configuring computational pipelines which can be plugged into projection definitions? But I'm not sure you'll be able to implement all this in one go.
+
+I really struggle to decide wether this should be attempted to be one-shotted with higher effort and maybe fable 5.2, or if I should be building it layer by layer in terms of complexity, and if choosing the layered approach - what those steps would be
+
+what should definitely be delayed for now is expressing apps within the system - so we should have native apps for now for graph editing, inspectors, etc, but perhaps we should build/define the projections and the system state logic from the start within the system itself?
+Maybe we should first implement node-based scripting and then once we see which nodes are used the most we can start substituting them at runtime with precompiled hooks, and we might even substitute entire chains of such nodes (entire pipelines) with precompiles? A script can be composed of sub-scripts, each computational node can be chained with other computational node and the whole chain can itself be a computational node, and each node can be evolved with edits
+
+what if the ref field in the envelope also came along with a flag for the relationship of the reference - wether it's exact or lineage - meaning referring to the head of the object's lineage of edits?
+
+
+
+
+
+If grants are in projections but edits are protocol level then edit validity would depend on a projection ???
+But what about grants like only politicians being allowed to have their vote counted on something - is that rule grant-like? I guess so?
+Does it make sense to have a base grant at the protocol level and other grants at the projection level?
+An event might be discarded because it wasnt authorized or because its excluded due to some other criteria - the end result is the same - discarded. Validity is broader than grants?
+
+But if grants are not protocol - can something be more inefficient if everything moves to projections
+
+
+
+
+A perspective is always a stack of perspectives (can be just a single one), and the moment there is branching/forking we get separate perspective stacks that come from the same base perspective.
+Stacked perspectives should be able to override things from the base perspectives.
+If there is 1 perspective stack such as p1->p2->p3 that doesn't mean that only 1 perspective should be computed (p3) - the whole perspective can be defined but if it's not used it should not be computed. And also any intermediate perspective in this stack should be usable - so someone might use p3, but someone else might use p2 and so both should be computed. p3 might override some parts of p2 and thus it will not be able to fully reuse the results of p2 if p2 is being computed, but eventually the system should be able to determine which parts of p2's computed output can be reused and which will be overridden. Also if p3 overrides aspects of p2 and only p3 is being used by someone then only p3 should be calculated - not first p1, and then p2, and then overriding the results of that where necessary for p3, but the system should calculate directly p3. Or maybe not? Maybe it's better to simply compute p1 fully, then p2 separately reusing p1 for whatever isn't overridden, and then the same for p3? but then we might end up computing more than we needed to. In the future we should be able to have dependency graphs for this sort of stuff.
+it should be possible to determine which 
+
+so both types and functions should be defined with events and have an address and even the outputs of functions should be able to be addressable with an event. But how would we then translate the business logic expressed in the system into actual code that then creates the state of the system based on the perspective definition? How would it all be translated to SQL and server logic? Should we maybe drop SQL and move to Kafka from the start? Or maybe after all the processing on Kafka is done, the results could go into SQL for the apps?
+
+If I go the kafka/wasm route, would it be better to use redpanda because of it's built-in webassembly transforms or should I use Flink or Kafka Streams
+
+also we should name projection the definition of one (the head in a stack), and a materialized view the product of constructing that projection
+
+OR maybe parts of projections shouldn't be overridable - maybe I should take the functional programming approach & immutability? maybe each projection is just a transformation - a function?
+BUT!!! what if a projection is defined such that it assumes vanilla unmodified inputs, but by putting it at the end of a projection stack it will get what has already been modified?
+    this is perhaps not a problem - a projection is just a transform - maybe that's what I should call the individual layers - a whole stack is a projection, and a transform is a single step
+when a projection is forked and only parts are computed differently / in a divergent way - when those parts are consumed/used by apps and presented - what does that look like?
+    when the head of a projection stack modifies only some parts - we may calculate only them - but do we produce a whole state that copies everything else too which wasn't modified? or should the new data be only what has been changed, and reads by apps to data that hasn't been modified in the top stack layer be read from the result of the bottom layer? how would that work?
+    
+    maybe we need masks for what has been modified in the current level of the stack?
+        would such masks need to be for all events in existence?
+        maybe each transform should produce a list of all modified events?
+        or maybe transforms don't modify events, but generate new addressable events with the result of the computation?
+        
+        how would I handle a calculation of everyone's rating that is then fed into everything else? how would I defined that?
+        
+        but I was thinking of stacking rules - not necessarily data transforms - rules! rules can be very broad and affect a lot of things - and they can be a constraint - how to accomodate that? maybe constraints are what parameters pass through as filters before entering data transforms or visualization?
+
+if a projection creates new events then maybe Postgres doesn't need to run any custom code - that code is ran by Nodejs and simply added to the appropriate rows in sql?
+
+Materialize?
+
+
+projected events - ref to projection, (optional) ref to materialized view
+if an event for sorting a vector depends on the projection, then when fetching it from the api with a/b/c/d should the event contain a reference to it's projection?
+
+
+functions should be able to be passed a state object (materialized view) to work on and they should maybe know how to access its members? or maybe only the necessary members should be passed to it as parameters?
 
 
 
 btw is there a check that supersede events are of the same type? And also will it be possible to add an "any" type which can hold any object type and which can be swapped at will (including the type) with supersede events? Maybe this should be delayed, but it would be cool
+
+btw regarding Partial storage being a goal - perhaps it should be delayed/ignored for now and we should assume that for now the entire log is stored by the infrastructure (for the demo).
+
+also what parallels do you see between this system and lisp or functional programming in general?
+
+
+
+authorization
+also an event might be signed explicitly with a key, and yet still be lacking authorization for some action which could (should?) be implemented with a grant
+
+
+
+
+maybe a projection is not just some rules, but a specific named instance of those rules which will produce updates to the necessary named objects?
+
+
+how do I strike the right balance between using existing open standards and still being able to build anything, including something opinionated like palantir and its conception of what an ontology is - not mainly for reasoning over knowledge graphs but for operationalizing?
+
+
+
+█████ transforms (scripting)
+
+script node == transform
+
+- should a transform's output always have an event address?
+    - subsequent runs - edits to the previous output, or new output address?
+    - what about intermediate results between transform functions within a larger transform pipeline?
+    - and those outputs should carry a list of the permissions they're carrying/requiring for reading/ingesting
+
+TODO
+    how to trigger a computation and specify where the output should go?
+
+
+
+stream: a filter for events and/or rules to produce them
+stream app - should have a loop - to run autonomously
+
+
+all transforms should be calculated async on a different thread to not block the main one
+    yes or no?
+
+
+█████ type system
+
+
+can TypeScript’s type system be used for my purposes of defining types within my system? should it? and how would it play with cbod/dag-cbor/cbor-ld?
+
+using v8 from nodejs - it should be possible to both use js & wasm for executable code in the system - does that have implications & constraints for the type system of the events that will be passed to such programs? It should be possible to write code for the system in C++ and use SIMD and whatnot and compile that to wasm and still be able to accept typed data from the system. program nodes should be updatable and something that was written in js should be replaceable with optimized wasm from c++/rust.
+
+Also what about AssemblyScript - A TypeScript-like language for WebAssembly that almost delivers the perf of c/c++? but it bans Dynamic Types, Union or Intersection Types, etc. - perhaps it's a good tradeoff?
+
+maybe I shouldn't invent my own type system and just use TypeScript for types? And still have separate types addressable as events in my system?
+
+
+is wasm the best choice long-term for code in the system? using v8 for now as we're building on nodejs anyway, and switching to specialized wasm runtimes in the future? Would it ever make sense to specialize code from the system and rewrite it in native c++/rust or will wasm be able to always be only 10-20% slower?
+I'm a performance freak - I want the maximum (within reasonable bounds) both in terms of compute and data size.
+
+
+
+will it be possible to import the types of this system into C++ wasm modules?
+
+
+█████ semantic web & developing a system like palantir
+
+What about Palantir and their ontology - it doesn't use open standards and is focused around objects, properties, and links - it's different from the semantic web. From an AI:
+```
+Palantir’s Ontology does not use open Semantic Web or W3C ontology standards like RDF, OWL, or SHACL. Instead, it uses Palantir's own proprietary operational modeling layer built around objects, properties, links, actions, and functions inside platforms like Foundry and AIP.
+Key Differences from Open Semantic Web Formats
+• Model & Structure: Open Semantic Web standards rely on triples (subject–predicate–object), formal logic, axioms, and reasoning. Palantir’s Ontology uses a managed, object-oriented operational model of objects, properties, and links mapped over underlying data sources.
+• Purpose & Kinetics: Traditional RDF/OWL ontologies focus on knowledge representation, classification, reasoning, and cross-tool interoperability. Palantir’s Ontology pairs its semantic structure with a kinetic layer (actions, functions, writeback, and granular permissions) designed for operational applications, workflows, and AI agents.
+• Portability vs. Platform Coupling: RDF, OWL, and SHACL definitions are designed to be readable and exchangeable across external tools and triplestores. Palantir’s Ontology definitions and execution live natively inside Palantir’s platform and tooling (such as Object Storage V2, Workshop, and the Ontology SDK).
+```
+
+I asked gemini flash this: "I want to build something like palantir but as open source and am wondering if I should use open standards" and it said this:
+
+```
+I would not build the core engine on strict Semantic Web standards (RDF/OWL). Instead, I would build an object-oriented, code-first operational layer (using JSON Schema, GraphQL, or Pydantic/TypeScript definitions) backed by standard databases, and only add RDF/OWL as an optional import/export adapter.
+== Why Strict RDF/OWL Hurts a "Palantir-Style" Platform
+Palantir's value comes from being an operational system—connecting data to real-world actions, permissions, and UIs—rather than a pure knowledge graph.
+• Developer friction: Most modern software engineers know SQL, JSON, and REST/GraphQL, whereas SPARQL, OWL axioms, and triplestores have a steep learning curve and high operational overhead.
+• Action & state mismatch: RDF/OWL excels at static classification and logical inference, while Palantir-style platforms need transactional writebacks, stateful workflows, and row-level security.
+• Performance at scale: High-throughput operational queries and real-time app backends usually perform better on relational/analytical stores (like Postgres, ClickHouse, or DuckDB) or property graphs (like Neo4j) than on RDF triplestores.
+== Architecture Comparison - table:
+Approach	| Best For	| Key Trade-Offs
+Object-Relational + Code-First Schemas (Recommended)	| Operational apps, AI agents, fast developer adoption, writebacks	| Requires building your own link/relationship resolver and schema registry
+Property Graph (Neo4j, Memgraph, Apache AGE)	        | Deep multi-hop traversal and network analysis	                    | Harder to map cleanly onto existing tabular data lakes without ETL
+Semantic Web Stack (RDF, OWL, SHACL, SPARQL)	        | Formal reasoning, academic/regulatory domains, strict linked-data interoperability	| High complexity, slower app development, awkward fit for transactional actions
+== A Practical Open-Source Stack to Consider
+• Semantic / Modeling Layer: Define objects, properties, and links using JSON Schema, OpenAPI, or GraphQL, and generate typed SDKs (similar to Palantir's OSDK).
+• Storage & Compute: Use PostgreSQL for operational state/actions and DuckDB or ClickHouse over Apache Iceberg for heavy analytical workloads.
+• Kinetic / Action Layer: Pair your schema with a workflow engine like Temporal or Dagster to handle writebacks, approvals, and side effects.
+• Standards Interoperability: Support SHACL or JSON-LD at the edges if enterprise users need to import existing domain taxonomies.
+```
+
+also there seem to be limitations in what can be easily expressed in the semantic web - here's what an AI said:
+
+```
+1. Logical & Expressive Limitations (What Cannot Be Said) - To keep automated reasoning reliable and finite, standard Semantic Web languages (RDF, RDFS, OWL 2) intentionally restrict what you can model:
+- N-ary Relationships (Context & Time)
+- Uncertainty, Vagueness, and Fuzziness - "There is a 70% chance it will rain", "John is tall" - but the system will need to support encoding probabilities eventually
+- Exceptions and Default Rules (Non-Monotonicity) - like "Birds fly, except penguins"
+- Complex Structural Patterns: Due to the "tree-model property" of Description Logics, OWL cannot easily describe arbitrary graph structures, such as "Every person who has two cousins who are married to each other."
+- Procedural Knowledge: Ontologies describe what things are (declarative knowledge), not how to do things (algorithms, loops, or step-by-step instructions) - But I want to be able to have script nodes and imperative programming in the system!
+2. Architectural & Practical Assumptions - Even when a concept can be expressed in logic, the Semantic Web's core design creates friction with how data works in the real world:
+• The Open World Assumption (OWA): If a fact isn't listed in the database, the Semantic Web assumes it is unknown, not false. For example, if a flight database doesn't list a direct flight from Sofia to Tokyo, a Semantic Web reasoner won't conclude "No direct flight exists"—it assumes the flight might exist, it just hasn't been recorded yet. This makes closed-database checks (like inventory or validation) difficult without separate tools like SHACL.
+• No Unique Name Assumption (UNA): Two different web addresses (URIs) might refer to the exact same real-world person or object unless you explicitly declare they are identical (owl:sameAs). Conversely, people frequently misuse owl:sameAs for things that are only similar, causing widespread logical contradictions across linked datasets.
+• The Expressivity vs. Scalability Trade-off: If you use OWL Full (the most expressive version), you can express almost anything—including classes as instances of other classes—but automated reasoning becomes undecidable (a computer is no longer guaranteed to finish computing an answer).
+3. Human & Social Limitations
+• The Knowledge Acquisition Bottleneck: Translating nuanced, messy human agreements (like legal contracts, cultural norms, or medical judgment) into rigid, unambiguous formal ontologies is extraordinarily time-consuming and expensive.
+• Semantic Drift: Words change meaning depending on context and time, whereas formal ontologies require fixed, globally agreed-upon definitions.
+```
+
+thoughts in regards to my log/events architecture?
+
+
+
+█████ branching versions
+
+branching of objects - will branches have names? what if the latest edit to one of the branches shouldn't automatically move the head - shouldn't we replicate the git workflow?
+    can the first event that branches off the least common ancestor with the other branches be the name of the branch?
+
+
+== how are changes to a file modeled in git - is each file a hash chain of diffs?
+    No, Git models changes as full project snapshots, not as a hash chain of diffs per file. Instead of tracking individual file histories or storing line-by-line changes, Git acts as a content-addressable key-value store that captures the complete state of the repository at every commit.
+^^ what if I tracked changes differently
+    and a composite object can lock the versions of all its components simultaneously
+
+a/b/u/s
+^^ how to add names to branches and/or extend the addresses to specify specific branches?
+
+what if edits by default inherit the name of the edit chain but an edit even at the head can branch off without updating the head by being given a different branch name?
+
+branches - named & unnamed - a bit flag for optional name of the current branch
+default branch - main
+
+exact ref to a middle edit in a branch
+
+what about rollbacks - more edits? or simply an event to point to a prev event version serving as the head of the branch?
+
+
+
+█████ additional features I want possible:
+
+- filter who you see based on rules/reputation
+- recommender algo?
+- ERP systems should be implementable on top of this
+
+
+
+█████ other
+
+- completely scrap expressing apps within the system - erase traces from that
+    - TODO type maker?
+    - what if all new types are added through the genesis of the system for now - no type maker?
+Foundry Applications Explained
+https://www.youtube.com/watch?v=jQwx5SjBN1Q
+code is data!
+bootstrapping - app maker
+    pri compilers ima edno ne6to nare4eno bootstrapping
+    tova e kogato compiler se compile-ne sam
+    kogato za purvi put se pravi compiler za daden ezik nqma kak da e napisan na nego si za6toto nqma kakvo da go compile-ne
+    ta 1-viq C compiler e napisan ne na C ami na assembler, no sled tova sa napisali C compiler na C i ve4e se bootstrap-va
+    ta eventually v moqta sistema app maker app-a 6te bude suzdaden taka, 4e da moje da se recreate-ne sebe si (v na4aloto nqma da ima app maker ami s LLM-i 6te pravim apps)
+
+
+
+
+
+I don't need to transform events themselves with wasm - only some computed views require transformation
+
+
+new type field: editable? meaning that grants or auth "tokens" may be uneditable, meaning that supersede events should be disregarded - types should themselves be non-editable - or did we decide something else?
+
+
+OR maybe projections don't affect any events that don't explicitly step on top of something that comes out of a computation that uses a projection - maybe a weighted vote event is computed from its underlying vote + rules?
+
+
+
+
+
+CBOR-LD 1.0 rather than DAG-CBOR
+
+I just realized that new types can also be expressed with multiple events by constructing relationships such as is-a and has-a in triples
+
+this system will effectively be a new attempt at the semantic web, but building it from first principles and from the ground up - not bolted on to the www
+
+I want to make the right choices for formats for defining ontologies from the start, even though the system will be evolvable later on no matter what my choices are for anything that's not at the protocol/envelope level.
+
+Should I use semantic vocabularies (like RDFS, OWL, or Schema.org)?
+So should it use RDF? Turtle? Can XML be skipped? Maybe JSON-LD? - but would that work with dag-cbor or just cbor-ld?
+so it should support semantics
+Turtle
+
+Will I need my own type system that we've been thinking of at all? and the meta-type? I think so...
+
+does JSON-LD need to be paired with JSON Schema?
+what about SHACL (or something similar) for validating graph data constraints - wouldn't that be better than me reinventing the wheel?
+
+expressing semantic triples - new type?
+    what if complex types are not derived but expressed as semantic triples such as the new type has-a field?
+    
+    but how would such types defined with json-ld (if that's chocen) be then passed to script nodes as data? How are composite objects be represented as a data structure
+
+
+I want anything to be possible! or maybe I shouldn't want that? But my system is supposed to be universal and for anything, but also I want it practical - the most common use cases should be the easiest. Also I guess nothing stops someone from using a stricter ontology in some corner of the system, and in the case where strict ontologies aren't directly interoperable a translation/interoperability layer can be built to bridge them.
+
+also what should I use for reasoning over my semantic web - datalog? what would you recommend?
+It also seems that datalog can be translated to SQL if necessary?
+
+
+
+
+
+
+
+Also what would you say about graph databases for extreme size given what you know what I'm building - like Google Spanner Graph, NebulaGraph, TigerGraph - or would you still recommend sticking with SQL for now? Is one of those databases the perfect fit for what I'm doing, or not? What would be the perfect fit, given everything you know?
+
+
+
+
+
+lineage ref count - stored in the DB only in the canonical first address for the event?
+
+
+
+
+exact vs lineage - when exact and pointing to a diff node there are 2 use cases - the materialized payload (applying the diff) vs referencing the diff itself
+
+
+
+- new type: "external" - not carrying data, but specifying where/how to fetch it from outside of the network - for integration/importing of existing data by simple mapping/forwarding of fields & sources
+
+
+
+use javascript initially - not WASM?
+
+TODO
+    how to run wasm in postgres column query
+can the transformations of data defined in a webassembly program be automatically mimicked into SQL to transform the same data which is in a database
+1. Run Wasm Inside the Database (Most Common)
+    Rather than translating Wasm into SQL, many modern databases embed a Wasm runtime directly inside the database engine so you can call Wasm functions inside your SQL queries as User-Defined Functions (UDFs):
+    • Supported Databases: PostgreSQL (via extensions like plwasm or wasmtime), DuckDB, SingleStore, TiDB, and LibSQL/Turso.
+    • How it works: You compile your Rust, C++, or Go transformation logic to .wasm, load it into the database, and run SELECT my_wasm_transform(column_name) FROM my_table;.
+
+
+
+bonus points:
+    passing a type by its event ID to a function?
+    
+    passing a function to a function?
+
+
+
+nodes should be callable in different ways:
+    by other nodes
+    by end-users clicking
+    by the infrastructure itself for the construction of materialized views for projections
+
+a node that calls an LLM? and blocks? or async?
+async execution of a node graph?
+
+external actions
+code nodes should be used not just for projections but triggering external actions
+
+eventually there should be type checking in the system (not in the demo if it's too hard)
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -16,14 +370,28 @@ TODO think again about type edits & versions
 
 
 
+App settings/preferences, ui, functional
+Also public/private, following by topic, etc
+
 
 
 Setup github CI
 
+Rename core to metainfinite
 
+rename branch main -> master
+    https://stackoverflow.com/questions/64514845/how-to-rename-main-branch-to-master-on-a-github-repository
+
+JUST READ THE DOCS CLAUDE HAS GENERATED !!!
 
 event/graph inspector as a connected graph - maybe d3 library? or some other lib for graph visualization?
 
+
+
+https://dagster.io/glossary/data-materialization
+lazy vs eager
+    Lazy vs. Eager Evaluation: Many modern computational frameworks use a technique called lazy evaluation, where operations are only computed when absolutely necessary. In these systems, data processing operations are built into a computational plan or a directed acyclic graph (DAG).
+Materialized views can be refreshed periodically or based on specific triggers.
 
 
 
@@ -39,8 +407,10 @@ proxy app batchers - to optimize L1 block space - how to preserve event addresse
 
 
 
+=== unsure
 
-
+regarding Deleting a grant, and partial revokes
+Now when I think about it again - maybe deleting a grant should be the way to revoke it, and changing the scope of a grant should happen by deleting the old and issuing a new one - I know I said something else before, but now this starts to seem cleaner to me... and we can utilize projections and their logic for which deletes 
 
 
 
@@ -60,6 +430,11 @@ what do I gain from apps expressed as types/events within the system? that they'
 
 
 psql -U postgres
+
+
+
+https://github.com/obra/superpowers
+ponytail
 
 
 
@@ -91,17 +466,63 @@ http://localhost:5173
 
 
 
-- Node.js (the current LTS version), which includes npm: winget install OpenJS.NodeJS.LTS
-- pnpm: npm install -g pnpm. Newer Node versions no longer bundle Corepack, so install pnpm directly.
+
+Reason maintenance
+https://en.wikipedia.org/wiki/Reason_maintenance
+Reason maintenance (also Truth maintenance)[1][2] is a knowledge representation approach to efficient handling of inferred information that is not explicitly stored. Reason maintenance distinguishes between base facts, which can later be rejected, and derived facts. As such it differs from belief revision which, in its basic form, assumes that all facts are equally important. Reason maintenance was originally developed as a technique for implementing problem solvers.[2] It encompasses a variety of techniques that share a common architecture:[3] two components—a reasoner and a reason maintenance system—communicate with each other via an interface. The reasoner uses the reason maintenance system to record its inferences and justifications of ("reasons" for) the inferences. The reasoner also informs the reason maintenance system which are the currently valid base facts (assumptions). The reason maintenance system uses the information to compute the truth value of the stored derived facts and to restore consistency if an inconsistency is derived.
+Truth maintenance system
+A truth maintenance system, or TMS, is a knowledge representation method for representing both beliefs and their dependencies and an algorithm called the "truth maintenance algorithm" that manipulates and maintains the dependencies. The name truth maintenance is due to the ability of these systems to restore consistency.
 
 
 
-should this be a monorepo or should I split it up?
+
+
+== TODO
+palantir Multimodal Data Plane (MMDP)
+    Multimodal Data Plane (MMDP). Foundry's MMDP uses open formats like Apache Iceberg and Virtual Tables to query data in place (from Snowflake, Databricks, or BigQuery) alongside native pipelines, avoiding unnecessary data duplication while feeding the Ontology.
+Palantir AIP
+
+Foundry includes built-in no-code/low-code pipeline builders, analytical workspaces, and operational UI builders
+
+https://www.palantir.com/docs/foundry/ontology/overview/
+
+https://www.palantir.com/docs/foundry/architecture-center/ontology-system/
+https://www.palantir.com/docs/foundry/architecture-center/interoperability
+https://www.palantir.com/docs/foundry/architecture-center/multimodal-data-plane
+
+
+
+Redpanda Agentic Data Plane (ADP)
+    Modular, open-standards middleware (MCP, A2A, OTel, Iceberg)
+
+Cedar access policies
+    Cedar is an open-source policy language and authorization engine (under the CNCF / Linux Foundation) designed to express fine-grained access control policies separately from application code. Policies evaluate requests—composed of a principal, action, resource, and context—and return an allow or deny decision.
+    How Cedar Policies Work
+    • Default-Deny Model: Requests are denied unless at least one permit policy matches and no forbid policy matches.
+    • Guardrails with forbid: forbid policies override permit policies, making them useful for hard security boundaries.
+    • Policy Anatomy: Each policy defines an effect (permit or forbid), a scope (principal, action, resource), and optional when or unless conditions based on entity attributes and request context.
+    • Missing/Untrusted Data: If required attributes or context values are missing or unverified, conditions evaluate safely toward denial rather than accidental access.
+    Core Concepts & Models
+    • RBAC, ABAC, and ReBAC: Cedar supports role-based (groups/roles), attribute-based (user, resource, and environment properties), and relationship-based access patterns in human-readable rules.
+    • Entities & Context: Entities represent application objects (users, groups, documents) and their attributes/hierarchy, while context holds transient request data (such as IP address, time, or MFA status).
+    • Schema & Validation: An optional schema defines entity types, attributes, and actions so policies can be validated before deployment
 
 
 
 
-can a type inherit from the meta type?
+Materialize
+snowflake
+databricks
+redis
+palantir ontology
+
+My app might need to reimplement it's own kafka-like infra tailored to it - kafka & its topics aren't the perfect fit
+
+
+let there be types
+in the beginning was the type
+types is all you need
+
 
 
 Names?
@@ -113,9 +534,16 @@ Js lib for ui widgets?
 
 
 == if these had a baby:
-- palantir foundry
+- palantir - ontology
 - git
 - blockchain
+- pub/sub
+- semantic web
+- social media
+- lisp
+    types are also first-class objects
+    functional programming
+- obsidian
 if Palantir Foundry, git, blockchain, obsidian & social media had a baby - that's what I'm building
 and even that doesn't quite capture it
 its way crazier
@@ -188,6 +616,25 @@ scripts should be definable within the system and when a script becomes importan
 
 
 
+
+
+https://en.wikipedia.org/wiki/Lisp_(programming_language)#Language_innovations
+LISP: Paul Graham identifies nine important aspects of Lisp that distinguished it from existing languages like Fortran:
+    - First-class functions
+        https://en.wikipedia.org/wiki/First-class_function
+    - Treating variables uniformly as pointers, leaving types to values
+    - Programs made entirely of expressions with no statements
+    - The symbol data type, distinct from the string data type
+    - Notation for code made of trees of symbols (using many parentheses)
+    - Full language available at load time, compile time, and run time
+on S-expressions:
+    see "S-expression Based"
+    https://medium.com/better-programming/why-i-still-lisp-and-you-should-too-18a2ae36bd8
+
+
+
+
+
 Link with discord
 Living wiki
 
@@ -195,13 +642,7 @@ Living wiki
 authentication
 signatures
 
-also keep in mind im using AI for the first time and haven't coded in years and I haven't yet set up any skills and whatnot
-
 Open design questions for the demo
-- Authentication: since identities are just integers and everything is centralized, do you want real signatures (users sign events with keys) or just trust the server and pass a user id? Signing is closer to the real system but adds work.
-- Type schemas: does a "new type" event carry a schema (e.g. JSON Schema) that the server validates payloads against, or are payloads free-form in the demo?
-- Bootstrap: the first type event needs a type to be typed by. A self-referential "type of types" event is the usual answer.
-
 
 
 
