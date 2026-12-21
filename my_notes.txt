@@ -1,4 +1,61 @@
 
+THIS FOLDER IS EMPTY
+    C:\Users\onqtam\.claude\projects\d--core\memory
+Check what's loaded with /memory, which lists the CLAUDE.md files, opens the auto memory folder and toggles auto memory. /context shows what's in the session.
+
+
+Merkle Patricia Trie
+
+
+how does what I'm doing differ from urbit and what is common with it
+
+The NEW Way to Build a Second Brain w/ Claude (2027) - Nick Saraev
+https://www.youtube.com/watch?v=LP7bfT4vOlo
+
+Cerebras Killed Notion, Obsidian, and Your "Second Brain"
+https://www.youtube.com/watch?v=eCx3SSCcISo
+- embeddings: document, embedding, metadata, source + timestamp - you can give different weights based on source (some intern 3 years ago)
+- preference for recency
+https://www.cerebras.ai/blog/how-we-built-our-knowledge-base
+
+8 second brain repos most people haven't seen yet:
+https://x.com/imryven/status/2124137409646330226
+
+
+Model Context Protocol (MCP)
+^^ use this for LLMs to interact with the system?
+
+RAG - retrieval augmented generation
+
+== mcp vs rag
+RAG (Retrieval-Augmented Generation) is a pattern for grounding AI answers in indexed knowledge, while MCP (Model Context Protocol) is an open standard for connecting AI models to live tools, APIs, and actions—and they're often used together rather than as either/or replacements.
+Primary job: RAG: Help models know more from stored knowledge	MCP: Help models do more—fetch live data and take actions
+
+
+Make.com
+
+we will be able to express harnesses in this system
+
+
+
+backlinks, but what about something that refers to you in a declarative way? how to find/index them?
+
+
+
+
+
+
+
+
+
+
+TODO: transclusion - how to quote part of an event? do I need deterministic hashing for this?
+
+
+
+
+
+
 
 regarding the validity of events - it makes sense to be a part of the protocol. But does it really? I mean in the future projections can define what are valid events for them through some rules defined through types and evolved through events? And the validity of events (and how they're interpreted) for a projection should be possible to be collectively defined & evolved.
 
@@ -91,6 +148,9 @@ also what parallels do you see between this system and lisp or functional progra
 
 
 
+
+
+
 authorization
 also an event might be signed explicitly with a key, and yet still be lacking authorization for some action which could (should?) be implemented with a grant
 
@@ -101,6 +161,21 @@ maybe a projection is not just some rules, but a specific named instance of thos
 
 
 how do I strike the right balance between using existing open standards and still being able to build anything, including something opinionated like palantir and its conception of what an ontology is - not mainly for reasoning over knowledge graphs but for operationalizing?
+
+
+
+tagging & properties
+
+
+█████ projections/views/materialization
+
+when I generate an event pointing to another event within a projection - should my event be tagged somehow for which projection it makes sense?
+
+if every materialized view is stored ==> too much data?
+
+== but how does materialize work under the hood for streaming and updating its views?
+Under the hood, Materialize flips the traditional database model inside out: instead of storing raw rows and running queries when you ask for them, it compiles your SQL query into a continuous dataflow graph and pushes incoming data changes through that graph in real time.
+It relies on two core Rust engines originally created at Microsoft Research: Timely Dataflow and Differential Dataflow.
 
 
 
@@ -118,15 +193,175 @@ TODO
 
 
 
+
+the output of any transform can be saved with an event and be named & reused, you can build digital twins of anything, run what-if scenarios & simulations, outputs are naturally versioned based on the version of the input data and the version of their code and you can reuse computational results when you rerun a pipeline and update only parts of it - you get all of this 4 free because of the general architecture where everything is a typed & named event that can be persisted
+
+you'll be also able to define rules declaratively and define relationships in addition to data transforms
+
+
+
+chaining functions & passing data between them - what would be the overhead?
+
+
+if a transform is composed ot many sub-transforms and it changes by updating one of its sub-transforms - should recalculating it reuse the intermediate results after a DAG dependency analysis of the sub-transforms?
+
+should chained transforms be optimized somehow into a single unified function to avoid serialization/deserialization of data & the wasm boundry?
+    maybe compile them into a single program ahead of time?
+what about executing the same chain of transforms on a bunch of data - what about batch-execution?
+    what if each transform can be given either 1 element of each of its params or an array to loop over?
+    batch vs stream
+
+
 stream: a filter for events and/or rules to produce them
 stream app - should have a loop - to run autonomously
 
 
 all transforms should be calculated async on a different thread to not block the main one
     yes or no?
+    
+RPC - remote procedure call?
 
+
+if a transform expects type T but you have something that contains type T - how do you pass it efficiently? do you need a selector transform that just returns a part of something?
+
+
+what if I want transforms that don't operate on exact data types? meta transforms? with an <any> type? or should that be simply a reference to an event ID?
+TODO data type that is a reference to something else - but how to query the type of it at runtime? also semantics - exact/lineage/branch/etc?
+
+table per event type? derived types?
+
+list type - just an array? or array of pairs? or both types of array - one where you need to fetch the individual elements one by one to check their type vs having their type in advance? also heterogeneous vs homogeneous typed arrays? also typed in 2 ways: typeid + array or array of pairs each with a typeid?
+pair type!
+
+
+
+how to get all computational outputs from a transform: - all events with outputs reference which transform they came from? but maybe references to other events should be an array of pairs of ID & reference type?
+should there be an "output" type for events? no? just the data type - not the source of its production?
+
+
+generic functions? any type?
+strict typing vs duck typing?
+
+decision models (like Jev) - yes/no, multiple choice (options), score
+    https://en.wikipedia.org/wiki/Jev_(AI_model)#Input
+
+█████ grants & permissioning/authentication
+
+data should be able to be tagged for who can access it declaratively with rules and those rules should transfer transitively to transform outputs that ingested that data
+
+TODO add these into separate docs
+the benefits of using grants is that if the crypto checks are slow we can so them once and then a bunch of authenticated payloads don't have to re-run the crypto
+    you don't have to re-sign every message
+    post-quantum signatures are huge
++ Crypto agility - ability to upgrade any part of it easily
+
+what can OAuth2 do? What about SSO & SAML/OpenID? Specific providers - okta/Auth0/onelogin?
+ucan.xyz
+
+what features do they have that my system hasn't thought of yet?
 
 █████ type system
+
+type definitions - type of type? different type systems/languages?
+^^
+
+
+composition instead of inheritance - to avoid the violations of the Liskov Substitution Principle (LSP)?
+
+
+I don't need self-describing & zero schema parsing - don't need cbor - protobuf?
+don't need addressing of elements with IPLD-style addressing either?
+addressing sub-fields through URIs? instead of CBOR-stuff?
+
+
+
+Which One Should You Choose?
+• Choose FlatBuffers if your primary bottleneck is CPU, tail latency, or garbage collection (e.g., game engines, high-frequency telemetry, mobile apps, or real-time IPC) and you can enforce a strict schema.
+• Choose Standard CBOR if you want a fast, compact, schema-less replacement for JSON over REST, WebSockets, or IoT links without managing .fbs compiler toolchains.
+• Choose DAG-CBOR only if you need cryptographic content addressing, Merkle trees, or verifiable signatures where two nodes must independently serialize an object into identical bytes.
+• Choose CBOR-LD only if you are working with W3C Verifiable Credentials, RDF, or Semantic Web graphs over severely bandwidth-constrained mediums like QR codes, NFC, or BLE.
+
+
+I am NOT doing content addressing but event addressing - IPLD is of limited use to me
+== what are drawbacks of content-addressing
+    The main drawbacks of content-addressing stem from the fact that a file's address is strictly tied to its exact cryptographic hash, making data inherently immutable and decoupled from human-readable locations.
+    1. No In-Place Updates (Immutability Overhead)
+    • Every edit creates a new address. Changing even a single byte, space, or timestamp produces a completely different hash.
+    • Cascading link updates. In linked data structures (like IPLD Merkle DAGs), modifying a file deep inside a folder tree changes its hash, which forces the parent folder's hash to change, all the way up to the root.
+    • Extra naming layers required. Because addresses are not human-friendly and change on every edit, you cannot easily point users to a "latest version" without adding a separate mutable pointer system (like DNS, IPNS, or a traditional database).
+    2. Complex Deletion and Garbage Collection
+    • Shared ownership conflicts. Because identical files share the exact same address (deduplication), deleting a file for one user can accidentally break it for another user who uploaded the exact same content.
+    • Expensive reference tracking. Safely removing data requires tracking every reference to a hash across the system and running periodic garbage collection, which is notoriously hard to coordinate in distributed environments.
+    • Compliance challenges. Strict immutability and decentralized replication make complying with data privacy laws—such as GDPR's "right to be forgotten"—difficult once a hash has propagated across nodes.
+    3. Discovery and Routing Latency
+    • Addresses say what, not where. A hash verifies data integrity, but it tells a computer nothing about which server or peer actually holds the file.
+    • Lookup overhead. Finding content requires querying a Distributed Hash Table (DHT) or index to map the content ID to a physical network location, which is typically slower than resolving a standard location-based URL.
+    • No guarantee of persistence. Content-addressing ensures data hasn't been tampered with, not that anyone is still hosting it; if the last node storing a hash goes offline, the data vanishes.
+
+
+== can flatbuffers also be used to achieve what dag-cbor can in terms of exact byte sequences & hashes & merkle proofs?
+    No, not out of the box. Standard FlatBuffers does not guarantee canonical byte sequences, meaning two machines serializing the exact same logical data can produce different binary buffers and different cryptographic hashes. However, you can achieve DAG-CBOR-style determinism and Merkle proofs with FlatBuffers if you enforce strict canonical serialization rules in your builder logic and explicitly store child hashes as fields.
+    == 1. Why Standard FlatBuffers Breaks Deterministic Hashing
+    While FlatBuffers enforces strict little-endian byte order and fixed memory alignment, its binary layout is non-deterministic in several ways:
+    • Arbitrary traversal order. Because FlatBuffers is constructed backwards using relative offsets, a builder can serialize nested tables, strings, or vectors in any order—resulting in identical logical trees with completely different byte layouts.
+    • Vtable deduplication. Builders dynamically deduplicate identical vtables and shared string/vector references in memory. Different builder implementations (or different buffer reset states) can produce different offset pointers and buffer lengths.
+    • Padding bytes. Alignment padding between fields is usually zero-filled, but uninitialized buffer reuse or custom allocators can leave non-zero garbage bytes in padding gaps unless explicitly zeroed.
+    • Default value omission. If a schema changes its default values or a builder explicitly forces defaults (force_defaults = true), the wire bytes change even though the logical object is identical.
+    == 2. How to Make FlatBuffers Deterministic (Exact Bytes & Hashes)
+    To make two independent nodes produce the exact same SHA-256 or BLAKE3 hash for a FlatBuffer, you must layer a canonicalization specification on top of your schema:
+    1. Enforce a strict build order. Every encoder must serialize child objects (tables, strings, vectors) in a fixed, deterministic order—typically depth-first, ordered strictly by schema field ID (0, 1, 2...).
+    2. Standardize deduplication. Either completely disable string/vtable deduplication or mandate a strict, identical deduplication rule across all implementations.
+    3. Zero all padding and buffers. Always initialize the FlatBufferBuilder with a zeroed byte array so alignment gaps never contain random memory bytes.
+    4. Fix default handling. Lock down whether default values are omitted or written (standard FlatBuffers omits default scalar values by default).
+    5. Normalize floats and maps. Mandate IEEE 754 canonical NaN bit patterns and require any key-value vectors (FlatBuffers' equivalent of maps) to be sorted by key before encoding.
+
+
+
+
+same data producing same hashes is good - can easily query for duplicates
+
+
+what is the type of an event making a new type? it inherits from another, but its type should be a new type event! 1/1/1/1?
+
+a ref type? an event holding a reference - to circumvent the explicit type system?
+
+https://en.wikipedia.org/wiki/Type_system
+Compatibility: equivalence and subtyping
+
+
+
+can a part of a flatbuffer be used in-place to be read like a different flatbuffer that is part of the larger one?
+^^ how to pass a part of a buffer to a transform that accepts only a part of it?
+^^ are nested types also nested flatbuffers? if every type is a flatbuffer, and every composite type is comprised of other flatbuffers - then yes?
+
+
+
+inherited types should be passable to older transforms accepting the older type
+TODO: protobuf?
+
+if an inherited type is passed to a transform accepting its base type - should we be able to tell them apart at runtime? protobuf would help
+
+unified type system (everything deriving from System.Object) - maybe I don't need it?
+
+flatbuffers - Unknown field preservation - NO SUCH THING, unlike with protobuf
+
+namespaces? - later attached to the type?
+prefix - System.Object?
+
+dynamic dispatch?
+multiple dispatch?
+
+future: effect system (does external calls, blocks, etc.)
+
+think about type system
+https://en.wikipedia.org/wiki/Type_system
+
+protobuf vs flatbuffers/cap&proto - tradeoffs, what's not possible in one and the other
+
+do I really NEED zero-copy? protobuf can be zero-alloc even if it is never zero-copy - simply uses the stack
+    You can achieve zero-allocation parsing for a small integer-only Protobuf message by using lightweight libraries (such as nanopb in C, Prost in Rust, or stack-allocated structs in C++/Go). The parser still reads and copies the decoded integers out of the byte buffer, but it places them straight into pre-allocated stack memory or CPU registers. For a handful of integers, this takes only a few nanoseconds.
+protobuf - my type system is different - new type is new type - can't change the old
+
 
 
 can TypeScript’s type system be used for my purposes of defining types within my system? should it? and how would it play with cbod/dag-cbor/cbor-ld?
@@ -200,7 +435,13 @@ thoughts in regards to my log/events architecture?
 
 
 
-█████ branching versions
+█████ diffs
+
+maybe drop diffs if moving to binary formats like protobuf?
+    protobuf binary serialization is not deterministic
+        Protobuf binary serialization is not deterministic because the wire format prioritizes encoding speed, backward compatibility, and flexibility over having a single "canonical" byte representation.
+
+█████ branching & versioning
 
 branching of objects - will branches have names? what if the latest edit to one of the branches shouldn't automatically move the head - shouldn't we replicate the git workflow?
     can the first event that branches off the least common ancestor with the other branches be the name of the branch?
@@ -219,10 +460,63 @@ what if edits by default inherit the name of the edit chain but an edit even at 
 branches - named & unnamed - a bit flag for optional name of the current branch
 default branch - main
 
+naming branch - with an extra event attached to the top-fork event in the fork chain - either with a new type "name" or as a property attachment event
+^^ it makes sense to be able to attach properties to object lineages later on
+
 exact ref to a middle edit in a branch
 
 what about rollbacks - more edits? or simply an event to point to a prev event version serving as the head of the branch?
 
+
+git: files & folders are objects: blob & tree objects, and nested folders are nested tree objects
+    also commit objects
+---------------------------
+        | git                                            | my system
+--------|------------------------------------------------|-----------------------
+object  | hash                                           | id, exact/lineage/branch
+tree    | object list: type (obj/tree), perm, hash, name | object list
+commit  | root tree, parent commit(s), commid details    | ???
+
+
+
+SEMVER???
+
+reproducible builds
+    if inside a tree or script collection referenced objects/events are not locked to a specific version then builds of the same top-level tree can produce different results for different block heights
+reproducible builds
+    if objects get deleted, then if their contents are removed then rebuilds of older states of the log will differ because what they need is no longer present
+
+
+
+Q: Can anything from Nix the package manager be transferred to my project - some principle or whatever?
+
+
+MVCC
+    Multiversion concurrency control (MVCC) is a database method that keeps multiple versions of a data record instead of overwriting it in place, letting readers and writers work at the same time without blocking each other.
+
+
+== what is package.json useful for
+    package.json is the central configuration and manifest file at the root of a Node.js or JavaScript project that tracks dependencies, defines automation scripts, and stores project metadata for package managers like npm, Yarn, and pnpm. Even if you never publish your code to the npm registry, it keeps your project setup repeatable and easy to run across machines.
+    Key Uses of package.json
+    • Managing dependencies: Lists third-party libraries your project needs so anyone can install them with a single npm install command instead of checking a massive node_modules folder into Git. It separates runtime libraries (dependencies), build/test/lint tools (devDependencies), and host-compatible packages (peerDependencies), using semantic versioning symbols like ^ and ~ to control allowed updates.
+    • Running custom scripts: Lets you define repeatable command-line shortcuts under "scripts"—such as start, dev, build, test, or lint—and run them with npm run <script-name> (or npm start / npm test).
+    • Describing project metadata: Holds core details like name, version (following semantic versioning), description, keywords, author, license, repository, and homepage. These help teammates understand the project and help others find and use it if you publish a package.
+    • Controlling runtime and tool behavior: Configures entry points (like main), module behavior (such as "type": "module" vs. CommonJS), and settings for tools like bundlers, linters, or test runners.
+
+
+
+== what are the options for locking dependencies in package.json
+    In package.json, you don't actually "lock" the full dependency tree directly inside the file—instead, you either pin exact versions/specifiers inside package.json or pair package.json with a lockfile (package-lock.json, npm-shrinkwrap.json, yarn.lock, or pnpm-lock.yaml) to lock the entire resolved dependency graph.
+    1. Pinning Direct Dependencies Inside package.json
+    You can restrict what package.json allows for your direct packages:
+    • Exact versions ("1.2.3"): Locks the direct package to that exact release (no leading ^ or ~). You can install exact versions with npm install <pkg> --save-exact (or -E).
+    • Tilde ranges ("~1.2.3"): Allows patch updates (1.2.x) while holding major and minor versions steady.
+    • Caret ranges ("^1.2.3"): Default in most tools; allows non-breaking minor and patch updates (1.x.x for >=1.0.0), while keeping major versions locked.
+    • Git, tarball, or local specifiers: Pointing to a specific Git commit/tag (user/repo#commit), a specific .tgz URL, or a local path (file:../my-pkg) locks that direct reference rather than floating on a registry range.
+    Note: Pinning exact versions inside package.json alone doesn't fully lock your node_modules tree because transitive (nested) dependencies can still use version ranges or resolve differently across environments.
+    2. Lockfiles That Freeze the Full Dependency Tree
+    To lock exact versions, download URLs, integrity hashes, and nested sub-dependencies across machines and CI/CD, use a lockfile alongside package.json:
+    ...
 
 
 █████ additional features I want possible:
@@ -247,6 +541,13 @@ bootstrapping - app maker
     kogato za purvi put se pravi compiler za daden ezik nqma kak da e napisan na nego si za6toto nqma kakvo da go compile-ne
     ta 1-viq C compiler e napisan ne na C ami na assembler, no sled tova sa napisali C compiler na C i ve4e se bootstrap-va
     ta eventually v moqta sistema app maker app-a 6te bude suzdaden taka, 4e da moje da se recreate-ne sebe si (v na4aloto nqma da ima app maker ami s LLM-i 6te pravim apps)
+
+
+if I store flatbuffers in postgres can I run queries on them
+    no
+what about separate sql tables per event type?
+
+CRDTs?
 
 
 
@@ -357,6 +658,23 @@ eventually there should be type checking in the system (not in the demo if it's 
 
 
 
+SPARQL
+    SPARQL runs primarily on a graph database—specifically an RDF triplestore—though it can also query SQL tables indirectly through a translation layer.
+    1. Native Target: Graph Databases (RDF Triplestores)
+    SPARQL is built to query data stored in the Resource Description Framework (RDF) format.
+    • How it stores data: Instead of rows and columns, RDF stores data as triples (Subject → Predicate → Object), which form a connected network of nodes and edges.
+    • Common examples: Apache Jena, GraphDB, Amazon Neptune, Stardog, and Blazegraph.
+    2. Indirect Target: SQL Tables (Virtual Graphs)
+    You can run SPARQL queries against a standard relational database (like PostgreSQL, MySQL, or Oracle) using Ontology-Based Data Access (OBDA) tools.
+    • How it works: A mapping file (often written in R2RML) translates your SQL tables and columns into virtual RDF triples on the fly.
+    • What happens at runtime: When you run a SPARQL query, middleware converts it into a standard SQL query, executes it against your tables, and returns the results.
+    • Common examples: Ontop, D2RQ, and Morph-KGC.
+The main alternatives to SPARQL are Cypher / openCypher, Gremlin, SQL with graph extensions (like SQL/PGQL), and GraphQL—most of which shift you from RDF triples to property graphs, tables, or API queries.
+
+
+
+
+
 
 
 
@@ -402,6 +720,9 @@ do you think a currency can be implemented on top of the events in this system? 
 
 
 proxy app batchers - to optimize L1 block space - how to preserve event addresses?
+Batcher - increment batch for each app id that hasn’t had a batch increment since the last batch of the batcher
+Low app ids can be compacted into int16 by batchers and save space
+
 
 
 
@@ -537,13 +858,15 @@ Js lib for ui widgets?
 - palantir - ontology
 - git
 - blockchain
+- urbit
 - pub/sub
 - semantic web
 - social media
+- Karpathy's live wiki
+- obsidian
 - lisp
     types are also first-class objects
     functional programming
-- obsidian
 if Palantir Foundry, git, blockchain, obsidian & social media had a baby - that's what I'm building
 and even that doesn't quite capture it
 its way crazier
@@ -581,13 +904,11 @@ Views composed of views. Yes, composition is unavoidable, and you'd be building 
 
 
 
-== TODO look at:
-second brain
-https://x.com/imryven/status/2115046979659055476
-https://x.com/imryven/status/2124137409646330226
-https://x.com/Bober_smart/status/2110437719562416233
 
-obsidian
+https://x.com/VitalikButerin/status/2130830849767829834?s=20
+    Practically, this probably means that both execution and consensus layer should upgrade to SHA3-384 (ie. the same f1600 permutation underlying keccak, but taking out 384 bits instead of 256), so we get Merkle branches with 48 bytes (or at the very least, 40 bytes), rather than 32.
+
+
 
 TODO look into
 Palantir Foundry, Airtable, Retool: the ontology and config-driven apps.
